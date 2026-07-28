@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Test GiG</title>
+    <style>
+        #log { background: #000; color: #00ff00; padding: 10px; height: 300px; overflow-y: scroll; border: 1px solid #333333;}
+        .status-on {color: #00ff00;}
+        .status-off {color: #ff0000;}
+    </style>
+</head>
+<body style="background-color: #000110;">
+    <h1 style="color: #ffffff;">WebSocket Broadcast Console</h1>
+
+    <p id="status" class="status-off">Connecting...</p>
+
+    <form id="message-form">
+        <input id="message-input" type="text" placeholder="Send cargo..." required>
+        <button>Deploy message</button>
+    </form>
+
+    <h3 style="color: white;">Live strem logs:</h3>
+    <pre id="log"></pre>
+
+    <script>
+        const statusEl = document.getElementById("status")
+        const log = document.getElementById("log")
+        const input = document.getElementById("message-input")
+
+        // 1. Intialize the Handshake.
+        const socket = new WebSocket('ws://localhost:8080');
+
+        const appendLog = (label, message) => {
+            const entry = `${new Date().toLocaleTimeString()} ${label} ${message}\n`
+            log.textContent = entry + log.textContent;
+        }
+
+        socket.addEventListener('open', () => {
+            statusEl.textContent = 'CONNECTED: ws://localhost:8080'
+            statusEl.className = 'status-on'
+            appendLog('[SYSTEM]', 'Tunnel Established...')
+        });
+
+        socket.addEventListener('close', () => {
+            statusEl.textContent = 'DISCONNECTED'
+            statusEl.className = 'status-off'
+            appendLog('[SYSTEM]', 'Tunnel Collapsed...');
+        })
+
+        socket.addEventListener('message', (e) => {
+            appendLog('[RECEIVED]', e.data)
+        })
+
+        document.getElementById('message-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if(socket.readyState != WebSocket.OPEN) {
+                appendLog('[ERROR]', 'No active tunnel found.')
+            }
+            const msg = input.value.trim();
+            socket.send(msg);
+            appendLog('[SENT]', msg);
+            input.value = ''
+        })
+    </script>
+</body>
+</html>
